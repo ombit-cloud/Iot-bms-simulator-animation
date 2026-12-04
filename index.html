@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>IoT BMS Viva Explorer — interactive 3D battery management system</title>
+    <meta name="author" content="Om Sharma" />
+    <meta
+      name="description"
+      content="Interactive 3D explorer and real-time simulation of an ESP32-based IoT battery management system for a 4S LiFePO4 pack: component lab, exploded assembly, protection/charging/balancing simulation and a live MQTT-style dashboard."
+    />
+    <meta name="theme-color" content="#0b0e11" />
+    <meta property="og:title" content="IoT BMS Viva Explorer" />
+    <meta
+      property="og:description"
+      content="Interactive 3D model and simulation of an ESP32 IoT battery management system."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='8' width='24' height='16' rx='3' fill='%230b0e11' stroke='%23d29a5f' stroke-width='2'/%3E%3Crect x='27' y='13' width='3' height='6' fill='%23d29a5f'/%3E%3Crect x='6' y='11' width='12' height='10' fill='%233ddc84'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    />
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div id="labels"></div>
+
+    <header id="topbar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div><b>IoT-Enabled BMS</b><small>4S LiFePO4 · ESP32 DevKit V1 · core build</small></div>
+      </div>
+      <nav id="tabs" role="tablist" aria-label="Models">
+        <button role="tab" data-mode="lab" id="tab-lab"><i>1</i>Components</button>
+        <button role="tab" data-mode="explode" id="tab-explode"><i>2</i>Exploded View</button>
+        <button role="tab" data-mode="sim" id="tab-sim"><i>3</i>Working Simulation</button>
+        <button role="tab" data-mode="final" id="tab-final"><i>4</i>Final Assembly</button>
+      </nav>
+      <div class="tb-right">
+        <button class="btn primary" id="btnTour">Guided Presentation</button>
+        <button class="btn" id="btnReset">Reset View</button>
+      </div>
+    </header>
+
+    <button class="btn" id="dockToggle">Controls</button>
+    <aside id="dock" aria-label="Controls">
+      <!-- LAB -->
+      <section class="card" data-for="lab">
+        <h4>Component laboratory</h4>
+        <p class="note" style="margin: 0 0 8px">
+          Click any part on its pedestal, or pick it here. Drag to rotate, scroll to zoom.
+        </p>
+        <div class="row" style="margin-bottom: 8px">
+          <button class="chip" id="labOverview">Overview of all parts</button>
+        </div>
+        <div class="sub-list" id="labList"></div>
+      </section>
+      <!-- EXPLODE -->
+      <section class="card" data-for="explode">
+        <h4>Assembly</h4>
+        <div class="stack">
+          <button class="ctl" id="btnExplode">
+            <span class="dot" style="background: var(--accent)"></span>Explode Assembly
+          </button>
+          <button class="ctl" id="btnAssemble"><span class="dot"></span>Return to assembled</button>
+          <button class="ctl" id="btnGhost" aria-pressed="false">
+            <span class="dot" style="background: #7d8a99"></span>Transparent enclosure
+          </button>
+          <button class="ctl" id="btnWires" aria-pressed="true">
+            <span class="dot" style="background: var(--pwr)"></span>Show internal wiring
+          </button>
+        </div>
+      </section>
+      <section class="card" data-for="explode">
+        <h4>Isolate a subsystem</h4>
+        <div class="row" id="isoChips"></div>
+        <p class="note">Everything else fades so the chosen system stands out.</p>
+      </section>
+      <!-- SIM -->
+      <section class="card" data-for="sim">
+        <h4>Operating mode</h4>
+        <div class="stack">
+          <button class="ctl" data-sim="normal">
+            <span class="dot" style="background: var(--ok)"></span>Normal operation<small>discharge</small>
+          </button>
+          <button class="ctl" data-sim="charge">
+            <span class="dot" style="background: var(--chg)"></span>Charging Mode<small>CC-CV</small>
+          </button>
+          <button class="ctl" data-sim="balance">
+            <span class="dot" style="background: var(--ctrl)"></span>Cell Balancing Mode<small>bleed</small>
+          </button>
+          <button class="ctl" data-sim="fault">
+            <span class="dot" style="background: var(--fault)"></span>Fault Protection Mode<small>trip</small>
+          </button>
+        </div>
+      </section>
+      <section class="card" data-for="sim" id="faultCard" hidden>
+        <h4>Fault scenario</h4>
+        <div class="scen" id="scenList"></div>
+        <div class="stack" style="margin-top: 8px">
+          <button class="ctl" id="btnTrigger">
+            <span class="dot" style="background: var(--fault)"></span>Trigger fault
+          </button>
+          <button class="ctl" id="btnClear">
+            <span class="dot" style="background: var(--meas)"></span
+            ><span id="clearLbl">Clear the condition</span>
+          </button>
+          <button class="ctl" id="btnResetFault">
+            <span class="dot" style="background: var(--ok)"></span>Reset Fault<small>GPIO34</small>
+          </button>
+          <button class="ctl" id="btnWhyFet">
+            <span class="dot" style="background: var(--ctrl)"></span>Why two back-to-back FETs?
+          </button>
+        </div>
+        <p class="note" id="scenNote"></p>
+      </section>
+      <section class="card" data-for="sim">
+        <h4>
+          Live readings
+          <span
+            id="simSpeed"
+            style="
+              float: right;
+              font-family: var(--f-mono);
+              letter-spacing: 0;
+              text-transform: none;
+              color: var(--dim);
+            "
+          ></span>
+        </h4>
+        <div style="margin-bottom: 8px"><span class="state-pill" id="statePill">DISCHARGING</span></div>
+        <div class="readout">
+          <div><span>Pack</span><b id="rV">13.24 V</b></div>
+          <div><span>Current</span><b id="rI">−0.41 A</b></div>
+          <div><span>SOC</span><b id="rS">67 %</b></div>
+          <div><span>T1 · T2 · T3</span><b id="rT">28 · 28 · 31</b></div>
+        </div>
+        <div class="cells" id="rCells"></div>
+        <div class="fets" id="rFets"></div>
+      </section>
+      <section class="card" data-for="sim">
+        <h4>Show</h4>
+        <label class="toggle"><input type="checkbox" id="tgLoad" checked /> Demo LED load connected</label>
+        <label class="toggle"><input type="checkbox" id="tgFlowP" checked /> Power flow</label>
+        <label class="toggle"><input type="checkbox" id="tgFlowM" checked /> Measurement signals</label>
+        <label class="toggle"><input type="checkbox" id="tgFlowC" checked /> Control signals</label>
+        <label class="toggle"><input type="checkbox" id="tgFlowW" checked /> WiFi / MQTT</label>
+        <label class="toggle"><input type="checkbox" id="tgSound" /> Buzzer sound</label>
+        <div class="row" style="margin-top: 8px">
+          <button class="chip" data-cam="simAll">Whole setup</button>
+          <button class="chip" data-cam="simBox">Inside the box</button>
+          <button class="chip" data-cam="simPcb">PCB close-up</button>
+          <button class="chip" data-cam="simLaptop">Laptop</button>
+        </div>
+        <div class="stack" style="margin-top: 8px">
+          <button class="ctl" data-open="dash">
+            <span class="dot" style="background: var(--wifi)"></span>Open IoT Dashboard
+          </button>
+        </div>
+      </section>
+      <!-- FINAL -->
+      <section class="card" data-for="final">
+        <h4>Presentation table</h4>
+        <div class="stack">
+          <button class="ctl" id="btnLid">
+            <span class="dot" style="background: #9fd3ff"></span><span id="lidLbl">Open the lid</span>
+          </button>
+          <button class="ctl" id="btnTurn">
+            <span class="dot" style="background: #7d8a99"></span
+            ><span id="turnLbl">Turn the device around</span>
+          </button>
+          <button class="ctl" id="btnToExplode">
+            <span class="dot" style="background: var(--accent)"></span>Switch to exploded view
+          </button>
+        </div>
+      </section>
+      <section class="card" data-for="final">
+        <h4>Camera</h4>
+        <div class="row">
+          <button class="chip" data-cam="finAll">Whole table</button>
+          <button class="chip" data-cam="finFront">Front panel</button>
+          <button class="chip" data-cam="finTop">PCB from above</button>
+          <button class="chip" data-cam="finSide">Right side</button>
+          <button class="chip" data-cam="finLoad">Demo load</button>
+        </div>
+      </section>
+      <section class="card" data-for="final">
+        <h4>Run a demo here</h4>
+        <div class="stack">
+          <button class="ctl" data-final="charge">
+            <span class="dot" style="background: var(--chg)"></span>Charging demo
+          </button>
+          <button class="ctl" data-final="fault">
+            <span class="dot" style="background: var(--fault)"></span>Protection demo
+          </button>
+          <button class="ctl" data-final="normal">
+            <span class="dot" style="background: var(--ok)"></span>Back to normal
+          </button>
+          <button class="ctl" data-open="dash">
+            <span class="dot" style="background: var(--wifi)"></span>View the IoT dashboard
+          </button>
+        </div>
+        <p class="note">
+          The table setup follows Figure 1 of the build guide: enclosure, 19 V adapter, XT60 leads, LED demo
+          load, QR card and title plaque on a display base.
+        </p>
+      </section>
+    </aside>
+
+    <aside id="info" hidden aria-label="Component details">
+      <header>
+        <div class="eyebrow" id="iEyebrow"></div>
+        <h2 id="iName"></h2>
+        <button class="x" id="iClose" aria-label="Close">✕</button>
+      </header>
+      <div class="acts">
+        <button class="btn" id="iDemo">▶ Animate working principle</button>
+        <button class="btn" id="iTerm">Terminals</button>
+        <button class="btn" id="iWhere">Show in final project</button>
+        <button class="btn" id="iLab" hidden>Open in component lab</button>
+      </div>
+      <div class="body" id="iBody"></div>
+    </aside>
+
+    <div id="legend">
+      <span><i style="background: var(--pwr)"></i>Power (+)</span>
+      <span><i style="background: var(--gnd)"></i>Ground return (−)</span>
+      <span><i style="background: var(--meas)"></i>Measurement</span>
+      <span><i style="background: var(--ctrl)"></i>Control</span>
+      <span><i style="background: var(--wifi)"></i>WiFi / MQTT</span>
+      <span><i style="background: var(--chg)"></i>Charging / heat</span>
+    </div>
+    <div id="log" aria-live="polite"></div>
+    <div id="tip"></div>
+
+    <div class="callout" id="ccv" hidden>
+      <h5>XL4015 · CC → CV charging</h5>
+      <canvas
+        id="ccvCanvas"
+        width="460"
+        height="250"
+        style="width: 230px; height: 125px; display: block"
+      ></canvas>
+    </div>
+
+    <div class="callout" id="fetx" hidden>
+      <button class="close" id="fetxClose" aria-label="Close">✕</button>
+      <h5>Why two back-to-back MOSFETs?</h5>
+      <svg
+        viewBox="0 0 310 150"
+        width="100%"
+        role="img"
+        aria-label="Two N-channel MOSFETs with opposing body diodes"
+      >
+        <defs>
+          <marker
+            id="ah"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto"
+          >
+            <path d="M0 0L10 5L0 10z" fill="#ff4d3d" />
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="310" height="150" fill="none" />
+        <text x="10" y="16" fill="#8e99a6" font-size="10" font-family="IBM Plex Mono, monospace">pack −</text>
+        <text x="252" y="16" fill="#8e99a6" font-size="10" font-family="IBM Plex Mono, monospace">
+          load / charger −
+        </text>
+        <line x1="10" y1="60" x2="300" y2="60" stroke="#46505b" stroke-width="2" />
+        <g id="fq1">
+          <rect x="70" y="40" width="56" height="40" rx="6" fill="#16191d" stroke="#9aa4b0" />
+          <text
+            x="98"
+            y="34"
+            text-anchor="middle"
+            fill="#e7eaee"
+            font-size="11"
+            font-family="IBM Plex Mono, monospace"
+          >
+            Q1 CHG
+          </text>
+          <path
+            d="M86 98 L110 98 M98 98 L98 86 M90 106 L106 106 L98 98 Z"
+            stroke="#ffab2e"
+            fill="#ffab2e"
+            stroke-width="1.5"
+          />
+          <line x1="80" y1="60" x2="80" y2="102" stroke="#ffab2e" stroke-dasharray="2 2" />
+          <line x1="116" y1="60" x2="116" y2="102" stroke="#ffab2e" stroke-dasharray="2 2" />
+        </g>
+        <g id="fq2">
+          <rect x="186" y="40" width="56" height="40" rx="6" fill="#16191d" stroke="#9aa4b0" />
+          <text
+            x="214"
+            y="34"
+            text-anchor="middle"
+            fill="#e7eaee"
+            font-size="11"
+            font-family="IBM Plex Mono, monospace"
+          >
+            Q2 DSG
+          </text>
+          <path
+            d="M202 106 L226 106 M214 106 L214 118 M206 98 L222 98 L214 106 Z"
+            stroke="#ffab2e"
+            fill="#ffab2e"
+            stroke-width="1.5"
+          />
+          <line x1="196" y1="60" x2="196" y2="102" stroke="#ffab2e" stroke-dasharray="2 2" />
+          <line x1="232" y1="60" x2="232" y2="102" stroke="#ffab2e" stroke-dasharray="2 2" />
+        </g>
+        <text
+          x="156"
+          y="64"
+          text-anchor="middle"
+          fill="#8e99a6"
+          font-size="9"
+          font-family="IBM Plex Mono, monospace"
+        >
+          S=S
+        </text>
+        <path id="fArrow" d="M20 128 L130 128" stroke="#ff4d3d" stroke-width="2.5" marker-end="url(#ah)" />
+        <text
+          id="fTxt"
+          x="155"
+          y="146"
+          text-anchor="middle"
+          fill="#e7eaee"
+          font-size="10.5"
+          font-family="IBM Plex Sans, sans-serif"
+        ></text>
+      </svg>
+      <p>
+        A single MOSFET always conducts one way through its body diode, so turning it off only blocks one
+        direction. With Q1 and Q2 source-to-source the diodes point at each other: switch both off and no
+        current flows either way. Separate gates also let the ESP32 block charging only (over-voltage) or
+        discharging only (under-voltage).
+      </p>
+    </div>
+
+    <div id="tour" hidden>
+      <div class="top">
+        <span class="step" id="tStep"></span>
+        <div class="ctr">
+          <button class="btn" id="tPrev">◀ Prev</button><button class="btn" id="tPlay">Auto ▷</button
+          ><button class="btn primary" id="tNext">Next ▶</button><button class="btn" id="tExit">Exit</button>
+        </div>
+      </div>
+      <h3 id="tTitle"></h3>
+      <p id="tText"></p>
+      <div class="bar"><i id="tBar"></i></div>
+    </div>
+
+    <div id="dashModal" hidden>
+      <div class="win">
+        <div class="bar">
+          <i></i><i></i><i></i><span>BMS Monitor — mqtt://localhost:1883 · topic bms/pack1/telemetry</span
+          ><button class="btn" id="dashClose">Close</button>
+        </div>
+        <canvas id="dashCanvas" width="1280" height="800"></canvas>
+      </div>
+    </div>
+
+    <div id="loading">
+      <div class="in">
+        <b>IoT-Enabled BMS</b>
+        <div class="cellbar"><i></i></div>
+        <span id="loadMsg">building 3D models…</span>
+      </div>
+    </div>
+
+    <noscript><p style="padding: 24px; color: #fff">This app needs JavaScript and WebGL.</p></noscript>
+    <script>
+      // If WebGL (or anything else) fails during start-up, say so instead of spinning forever.
+      window.addEventListener('error', function (e) {
+        var m = document.getElementById('loadMsg');
+        if (m && !document.getElementById('loading').classList.contains('done'))
+          m.textContent =
+            'Could not start: ' + (e.message || 'WebGL unavailable') + '. Try a recent desktop browser.';
+      });
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
