@@ -4,13 +4,13 @@
 
 **An interactive 3D model and real-time simulation of an ESP32-based IoT Battery Management System for a 4S LiFePO4 pack.**
 
-[![CI](https://github.com/ombit-cloud/iot-bms-viva-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/ombit-cloud/iot-bms-viva-explorer/actions/workflows/ci.yml)
-[![Deploy](https://github.com/ombit-cloud/iot-bms-viva-explorer/actions/workflows/deploy.yml/badge.svg)](https://github.com/ombit-cloud/iot-bms-viva-explorer/actions/workflows/deploy.yml)
+[![CI](https://github.com/ombit-cloud/Iot-bms-simulator-animation/actions/workflows/ci.yml/badge.svg)](https://github.com/ombit-cloud/Iot-bms-simulator-animation/actions/workflows/ci.yml)
+[![Deploy](https://github.com/ombit-cloud/Iot-bms-simulator-animation/actions/workflows/deploy.yml/badge.svg)](https://github.com/ombit-cloud/Iot-bms-simulator-animation/actions/workflows/deploy.yml)
 ![three.js](https://img.shields.io/badge/three.js-r160-black?logo=threedotjs)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-### [▶ Live demo](https://ombit-cloud.github.io/iot-bms-viva-explorer/)
+### [▶ Live demo](https://ombit-cloud.github.io/Iot-bms-simulator-animation/)
 
 ![Final assembly on the presentation table](docs/final.jpg)
 

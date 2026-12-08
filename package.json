@@ -4,10 +4,10 @@
   "private": true,
   "description": "Interactive 3D explorer and real-time simulation of an ESP32 IoT battery management system for a 4S LiFePO4 pack (three.js).",
   "author": "Om Sharma",
-  "homepage": "https://ombit-cloud.github.io/iot-bms-viva-explorer/",
+  "homepage": "https://ombit-cloud.github.io/Iot-bms-simulator-animation/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ombit-cloud/iot-bms-viva-explorer.git"
+    "url": "git+https://github.com/ombit-cloud/Iot-bms-simulator-animation.git"
   },
   "type": "module",
   "scripts": {
